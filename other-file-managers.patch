@@ -1,7 +1,7 @@
 diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/app/seam.rs rhp-arke/src/app/seam.rs
---- rust-hover-preview/src/app/seam.rs	2026-12-04 14:12:00.794464296 +0200
-+++ rhp-arke/src/app/seam.rs	2026-12-04 14:21:45.851431092 +0200
-@@ -3456,6 +3456,14 @@
+--- rust-hover-preview/src/app/seam.rs	2026-12-16 03:25:08.710749581 +0200
++++ rhp-arke/src/app/seam.rs	2026-12-16 03:25:40.365463610 +0200
+@@ -3553,6 +3553,14 @@
          || a_dialog_is_previewed(hwnd)
          || an_everything_is_previewed(hwnd)
          || a_q_dir_is_previewed(hwnd)
@@ -17,8 +17,8 @@ diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/app/seam.rs
  
  /// Whether `hwnd` is a browse dialog the app previews in right now — the dialog half of
 diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explorer_hook/locations.rs rhp-arke/src/shell/explorer_hook/locations.rs
---- rust-hover-preview/src/shell/explorer_hook/locations.rs	2026-12-04 14:12:00.810062262 +0200
-+++ rhp-arke/src/shell/explorer_hook/locations.rs	2026-12-04 14:21:53.900113222 +0200
+--- rust-hover-preview/src/shell/explorer_hook/locations.rs	2026-12-16 03:25:08.727194772 +0200
++++ rhp-arke/src/shell/explorer_hook/locations.rs	2026-12-16 03:25:40.365811036 +0200
 @@ -372,6 +372,17 @@
          });
      }
@@ -39,7 +39,7 @@ diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explo
  
 diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explorer_hook/other_manager.rs rhp-arke/src/shell/explorer_hook/other_manager.rs
 --- rust-hover-preview/src/shell/explorer_hook/other_manager.rs	1970-01-01 02:00:00.000000000 +0200
-+++ rhp-arke/src/shell/explorer_hook/other_manager.rs	2026-12-04 16:49:52.643145323 +0200
++++ rhp-arke/src/shell/explorer_hook/other_manager.rs	2026-12-16 03:25:40.366468093 +0200
 @@ -0,0 +1,416 @@
 +//! File managers that are not Explorer, Everything or Q-Dir: the hovered row is read through UI
 +//! Automation, and the folder it sits in is read from the window.
@@ -458,8 +458,8 @@ diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explo
 +    }
 +}
 diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explorer_hook/resolver.rs rhp-arke/src/shell/explorer_hook/resolver.rs
---- rust-hover-preview/src/shell/explorer_hook/resolver.rs	2026-12-04 14:12:00.810062262 +0200
-+++ rhp-arke/src/shell/explorer_hook/resolver.rs	2026-12-04 14:21:45.839713446 +0200
+--- rust-hover-preview/src/shell/explorer_hook/resolver.rs	2026-12-16 03:25:08.727194772 +0200
++++ rhp-arke/src/shell/explorer_hook/resolver.rs	2026-12-16 03:25:40.366585106 +0200
 @@ -26,6 +26,7 @@
              probe: None,
              dialog_folder: None,
@@ -469,8 +469,8 @@ diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explo
          };
          resolver.rebuild_automation_parts();
 diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explorer_hook/shell_views.rs rhp-arke/src/shell/explorer_hook/shell_views.rs
---- rust-hover-preview/src/shell/explorer_hook/shell_views.rs	2026-12-04 14:12:00.810062262 +0200
-+++ rhp-arke/src/shell/explorer_hook/shell_views.rs	2026-12-04 14:21:53.910864267 +0200
+--- rust-hover-preview/src/shell/explorer_hook/shell_views.rs	2026-12-16 03:25:08.727194772 +0200
++++ rhp-arke/src/shell/explorer_hook/shell_views.rs	2026-12-16 03:25:40.366665114 +0200
 @@ -287,6 +287,12 @@
          return q_dir::item_path(resolver, window, item);
      }
@@ -496,8 +496,8 @@ diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explo
          let look = resolve_file_under_cursor(resolver, point, window.as_ref());
          resolver.remember_probe(point, look.path.clone());
 diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explorer_hook/ui_elements.rs rhp-arke/src/shell/explorer_hook/ui_elements.rs
---- rust-hover-preview/src/shell/explorer_hook/ui_elements.rs	2026-12-04 14:12:00.811860241 +0200
-+++ rhp-arke/src/shell/explorer_hook/ui_elements.rs	2026-12-04 16:09:30.447551041 +0200
+--- rust-hover-preview/src/shell/explorer_hook/ui_elements.rs	2026-12-16 03:25:08.728787993 +0200
++++ rhp-arke/src/shell/explorer_hook/ui_elements.rs	2026-12-16 03:25:40.366850436 +0200
 @@ -103,6 +103,9 @@
          return row_at_in_list(resolver, list, point).map(|row| row.item());
      }
@@ -523,8 +523,8 @@ diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explo
  }
  
 diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explorer_hook/views.rs rhp-arke/src/shell/explorer_hook/views.rs
---- rust-hover-preview/src/shell/explorer_hook/views.rs	2026-12-04 14:12:00.811860241 +0200
-+++ rhp-arke/src/shell/explorer_hook/views.rs	2026-12-04 16:49:52.643415309 +0200
+--- rust-hover-preview/src/shell/explorer_hook/views.rs	2026-12-16 03:25:08.728787993 +0200
++++ rhp-arke/src/shell/explorer_hook/views.rs	2026-12-16 03:25:40.366921719 +0200
 @@ -101,6 +101,9 @@
      /// The folder a Q-Dir pane was last read as showing, against **the list** it was read from — a frame
      /// holds four panes — see `q_dir::pane_folder`.
@@ -556,8 +556,8 @@ diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explo
              Self::Shell
          }
 diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explorer_hook.rs rhp-arke/src/shell/explorer_hook.rs
---- rust-hover-preview/src/shell/explorer_hook.rs	2026-12-04 14:12:00.809971431 +0200
-+++ rhp-arke/src/shell/explorer_hook.rs	2026-12-04 16:28:49.446673225 +0200
+--- rust-hover-preview/src/shell/explorer_hook.rs	2026-12-16 03:25:08.727099944 +0200
++++ rhp-arke/src/shell/explorer_hook.rs	2026-12-16 03:25:40.367010462 +0200
 @@ -53,6 +53,7 @@
  mod list_view;
  mod locations;
@@ -566,7 +566,7 @@ diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explo
  mod pin_front;
  mod pin_watch;
  mod probe_trace;
-@@ -173,6 +174,13 @@
+@@ -177,6 +178,13 @@
  use pin_watch::*;
  pub(crate) use probe_trace::note_pin_click;
  use probe_trace::*;
@@ -580,44 +580,9 @@ diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/explo
  use q_dir::*;
  use resolver::*;
  use shell_views::*;
-diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/key_input.rs rhp-arke/src/shell/key_input.rs
---- rust-hover-preview/src/shell/key_input.rs	2026-12-04 14:12:00.811860241 +0200
-+++ rhp-arke/src/shell/key_input.rs	2026-12-04 16:35:59.734246433 +0200
-@@ -858,7 +858,12 @@
-             Presses::Once(&TOGGLE_PRESSES),
-             vk,
-             down,
--            crate::shell::window_classes::the_foreground_is_explorer,
-+            // **The shortcut belongs to the listing, and the listing is not always the window in
-+            // front.** A manager read through UI Automation is hovered without being activated, so a
-+            // key pressed over one is read off the pointer as well. Only such a manager is added: an
-+            // Explorer window keeps the foreground's own answer, and nothing about it changes.
-+            || crate::shell::window_classes::the_foreground_is_explorer()
-+                || crate::shell::window_classes::an_other_manager_is_under_the_pointer(),
-         ) {
-             crate::app::seam::wake_preview_loop();
-         }
-diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/tray/commands/toggles.rs rhp-arke/src/shell/tray/commands/toggles.rs
---- rust-hover-preview/src/shell/tray/commands/toggles.rs	2026-12-04 14:12:00.813197591 +0200
-+++ rhp-arke/src/shell/tray/commands/toggles.rs	2026-12-04 16:28:49.446874747 +0200
-@@ -395,9 +395,13 @@
- }
- 
- pub(crate) fn toggle_preview_enabled() {
--    commit_config(|config| {
-+    let enabled = commit_config(|config| {
-         config.preview_enabled = !config.preview_enabled;
-+        config.preview_enabled
-     });
-+    // A shortcut that was answered leaves this line; one that was never counted leaves none, which is
-+    // what tells a hover that ignores the key from a key that never reached the switch.
-+    crate::shell::explorer_hook::note_other_log(&format!("preview shortcut: previews {}", if enabled { "on" } else { "off" }));
- }
- 
- /// Whether the app asks GitHub for a newer release on its own: the `System → Check
 diff -ruN '--exclude=target' '--exclude=.git' rust-hover-preview/src/shell/window_classes.rs rhp-arke/src/shell/window_classes.rs
---- rust-hover-preview/src/shell/window_classes.rs	2026-12-04 14:12:00.813197591 +0200
-+++ rhp-arke/src/shell/window_classes.rs	2026-12-04 16:42:55.217365318 +0200
+--- rust-hover-preview/src/shell/window_classes.rs	2026-12-16 03:25:08.730128347 +0200
++++ rhp-arke/src/shell/window_classes.rs	2026-12-16 03:25:40.367915242 +0200
 @@ -25,7 +25,7 @@
  use windows::Win32::Graphics::Gdi::ScreenToClient;
  use windows::Win32::UI::WindowsAndMessaging::{

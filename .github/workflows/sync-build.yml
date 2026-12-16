@@ -53,8 +53,14 @@ jobs:
         working-directory: build
         run: |
           set -euo pipefail
-          patch -p1 --dry-run < ../fork/other-file-managers.patch
-          patch -p1 < ../fork/other-file-managers.patch
+          # The patch's own words are kept. A hunk that no longer fits is the one failure this
+          # workflow is expected to meet, and which hunk it was is what a hand needs to fix it (see
+          # the step that publishes this log at the end of the job).
+          {
+            echo "=== upstream tag: ${{ steps.up.outputs.tag }}"
+            patch -p1 --dry-run < ../fork/other-file-managers.patch 2>&1 || true
+            patch -p1 < ../fork/other-file-managers.patch 2>&1
+          } | tee ../apply.log
           sed -i 's#/cosmokud/rust-hover-preview#/rhp-build-ssb3fb/rust-hover-preview#g' src/app/updates.rs
           grep -c 'rhp-build-ssb3fb/rust-hover-preview' src/app/updates.rs
       - name: Install Rust
@@ -70,7 +76,9 @@ jobs:
         if: steps.up.outputs.skip != 'true'
         shell: pwsh
         working-directory: build
-        run: .\build-installers.ps1
+        run: |
+          .\build-installers.ps1 2>&1 | Tee-Object build.log
+          exit $LASTEXITCODE
       - name: Publish the release the app reads
         if: steps.up.outputs.skip != 'true'
         shell: pwsh
@@ -87,8 +95,23 @@ jobs:
           if (Test-Path $portable) { $assets += $portable }
           gh release delete $env:TAG --repo $env:GITHUB_REPOSITORY --yes --cleanup-tag 2>$null
           gh release create $env:TAG @assets --repo $env:GITHUB_REPOSITORY --target main --title "rust-hover-preview $env:VERSION (other file managers)" --notes "Upstream $env:VERSION with the other-file-managers patch. Untested build."
-      - name: Open an issue when this failed
+      # **A failed sync says why, somewhere a hand can read it.** The issue this used to open could
+      # never be opened at all: the fork has issues turned off, so that step was a second red cross on
+      # every failure and said nothing about the first. The log is published as a release asset
+      # instead, which is readable from outside the runner — the job log itself needs admin rights.
+      - name: Say why the sync failed
         if: failure()
         shell: bash
         run: |
-          gh issue create --repo "$GITHUB_REPOSITORY" --title "Upstream sync failed for ${{ steps.up.outputs.tag }}" --body "The scheduled build did not publish. Most likely the patch no longer applies to upstream ${{ steps.up.outputs.tag }}, or the build failed. No release was changed. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          set -uo pipefail
+          {
+            echo "=== the run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "=== upstream tag: ${{ steps.up.outputs.tag }}"
+            for f in apply.log build/build.log; do
+              if [ -f "$f" ]; then echo "=== $f"; tail -n 120 "$f"; fi
+            done
+          } > sync-failure.txt
+          TAG="sync-failed-$GITHUB_RUN_NUMBER"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" \
+            --notes "why the upstream sync failed: no release was changed" 2>/dev/null || true
+          gh release upload "$TAG" sync-failure.txt --repo "$GITHUB_REPOSITORY" --clobber"

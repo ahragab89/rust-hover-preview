@@ -1,0 +1,136 @@
+name: Prune build artifacts
+
+# **The account's Actions storage is a shared, finite thing** (a free plan's half a gigabyte), and
+# every run of every workflow here leaves an artifact behind that is a rebuild away from existing
+# again. Two workflows had put 110 of them in it — 620 MB — and the account was at 100%.
+#
+# What this deletes is only ever an *artifact*: the zip `actions/upload-artifact` leaves on a run.
+# Releases are not artifacts and are not touched by anything here — the exe handed to a user, its
+# checksums and the pictures that evidence a delivery all live on a release and stay exactly where
+# they are. Nothing younger than a day is touched either, so a run being looked at right now keeps
+# its own files.
+on:
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: "How many of each artifact name to keep, newest first"
+        default: "6"
+  push:
+    paths:
+      - ".github/workflows/prune-artifacts.yml"
+  schedule:
+    - cron: "23 4 * * *"
+
+permissions:
+  actions: write
+  contents: write
+concurrency: prune-artifacts
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Work out what goes, and keep the list
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ inputs.keep || '6' }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | [.id, .name, .size_in_bytes, .created_at, (.expired|tostring)] | @tsv' \
+            > all.tsv
+
+          python3 - "$KEEP" <<'PY' > plan.tsv
+          import sys, csv
+          from datetime import datetime, timedelta, timezone
+
+          keep = int(sys.argv[1])
+          rows = [line.rstrip("\n").split("\t") for line in open("all.tsv") if line.strip()]
+          now = datetime.now(timezone.utc)
+          cutoff = now - timedelta(hours=24)
+
+          by_name = {}
+          for row in rows:
+              art_id, name, size, created, expired = row
+              if expired == "true":
+                  continue
+              made = datetime.strptime(created, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+              by_name.setdefault(name, []).append((made, art_id, int(size), created))
+
+          doomed = []
+          kept = 0
+          for name, items in by_name.items():
+              items.sort(reverse=True)
+              for index, (made, art_id, size, created) in enumerate(items):
+                  if index < keep or made > cutoff:
+                      kept += 1
+                      continue
+                  doomed.append((art_id, name, size, created))
+
+          for art_id, name, size, created in sorted(doomed, key=lambda r: r[3]):
+              print(f"{art_id}\t{name}\t{size}\t{created}")
+
+          total = sum(r[2] for r in doomed)
+          print(f"# kept {kept} artifacts, will delete {len(doomed)}, {total} bytes", file=sys.stderr)
+          print(f"#TOTAL\t{len(doomed)}\t{total}", file=sys.stderr)
+          PY
+
+          grep -v '^#' plan.tsv > to-delete.tsv || true
+          COUNT=$(wc -l < to-delete.tsv)
+          BYTES=$(awk -F'\t' '{s+=$3} END {print s+0}' to-delete.tsv)
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "bytes=$BYTES" >> "$GITHUB_OUTPUT"
+          echo "Before: $(echo "$(awk -F'\t' '{s+=$3} END {print s+0}' all.tsv)" | numfmt --to=iec) in $(wc -l < all.tsv) artifacts"
+          echo "To delete: $(numfmt --to=iec <<<"$BYTES") in $COUNT artifacts"
+          head -20 to-delete.tsv
+
+      - name: Say what is about to go, where it can be read from outside
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            echo "Artifacts deleted by the prune on $(date -u +%Y-%m-%dT%H:%M:%SZ), run $GITHUB_RUN_ID."
+            echo
+            echo "Only CI artifacts are listed. Releases, the exes delivered from them, their checksums and every picture that evidences a delivery are untouched."
+            echo
+            echo '```'
+            echo -e "id\tname\tbytes\tcreated"
+            cat to-delete.tsv
+            echo '```'
+          } > body.md
+          gh release view artifact-prune-log >/dev/null 2>&1 \
+            && gh release edit artifact-prune-log --notes-file body.md \
+            || gh release create artifact-prune-log --title "Artifact prune log" --notes-file body.md
+
+      - name: Delete them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          gone=0
+          failed=0
+          while IFS=$'\t' read -r id name size created; do
+            [ -z "${id:-}" ] && continue
+            if gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null 2>&1; then
+              gone=$((gone + 1))
+            else
+              failed=$((failed + 1))
+            fi
+          done < to-delete.tsv
+          echo "deleted $gone, failed $failed"
+
+      - name: What the account holds now
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | [.size_in_bytes] | @tsv' > after.tsv || true
+          echo "After: $(numfmt --to=iec <<<"$(awk '{s+=$1} END {print s+0}' after.tsv)") in $(wc -l < after.tsv) artifacts"
+          echo "### Artifact storage" >> "$GITHUB_STEP_SUMMARY"
+          echo "| | artifacts | size |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| before | $(wc -l < all.tsv) | $(numfmt --to=iec <<<"$(awk -F'\t' '{s+=$3} END {print s+0}' all.tsv)") |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| after | $(wc -l < after.tsv) | $(numfmt --to=iec <<<"$(awk '{s+=$1} END {print s+0}' after.tsv)") |" >> "$GITHUB_STEP_SUMMARY"

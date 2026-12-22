@@ -86,6 +86,8 @@ jobs:
           head -20 to-delete.tsv
 
       - name: Say what is about to go, where it can be read from outside
+        # The list is evidence, not the work: a run that cannot publish it still deletes, and says so.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -100,9 +102,12 @@ jobs:
             cat to-delete.tsv
             echo '```'
           } > body.md
-          gh release view artifact-prune-log >/dev/null 2>&1 \
-            && gh release edit artifact-prune-log --notes-file body.md \
-            || gh release create artifact-prune-log --title "Artifact prune log" --notes-file body.md
+          # `--repo` on every call: this job checks nothing out, so there is no git remote for
+          # `gh` to read the repository from.
+          gh release view artifact-prune-log --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            && gh release edit artifact-prune-log --repo "$GITHUB_REPOSITORY" --notes-file body.md \
+            || gh release create artifact-prune-log --repo "$GITHUB_REPOSITORY" \
+                 --title "Artifact prune log" --notes-file body.md
 
       - name: Delete them
         env:

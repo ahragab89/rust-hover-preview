@@ -11,6 +11,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: The icon wears the fork's green mark
+        run: Copy-Item assets/icon-green.ico assets/icon.ico -Force
+        shell: pwsh
       - name: Build release
         run: cargo build --release 2>&1 | Tee-Object build.log
         shell: pwsh
@@ -34,3 +37,4 @@ jobs:
 # rebuild trigger 2026-12-04 c: preview shortcut over an other manager (fix)
 # rebuild trigger 2026-12-04 d: adapter classes
 # rebuild trigger 2026-12-04 e: user-listed manager exes
+# rebuild trigger 2026-12-25: the v1.0.4 tree with the green mark on the icon
